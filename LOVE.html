@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>甜甜的告白</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FF85A2',
+                        secondary: '#A7CDFA',
+                        accent: '#FFD166',
+                        light: '#FFFDF7',
+                        dark: '#5C6B73'
+                    },
+                    fontFamily: {
+                        cute: ['"Comic Neue"', 'cursive'],
+                        sans: ['"Nunito"', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-shadow-cute {
+                text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+            }
+            .animate-bounce-slow {
+                animation: bounce 3s infinite;
+            }
+            .animate-float {
+                animation: float 6s ease-in-out infinite;
+            }
+            .animate-float-slow {
+                animation: float 8s ease-in-out infinite;
+            }
+            .animate-float-fast {
+                animation: float 4s ease-in-out infinite;
+            }
+            .animate-wiggle {
+                animation: wiggle 2s ease-in-out infinite;
+            }
+            .animate-pulse-soft {
+                animation: pulse-soft 2s infinite;
+            }
+            .rounded-extra {
+                border-radius: 2rem;
+            }
+            .game-card {
+                perspective: 1000px;
+                cursor: pointer;
+            }
+            .game-card-inner {
+                transition: transform 0.6s;
+                transform-style: preserve-3d;
+            }
+            .game-card.flipped .game-card-inner {
+                transform: rotateY(180deg);
+            }
+            .game-card-front, .game-card-back {
+                backface-visibility: hidden;
+            }
+            .game-card-back {
+                transform: rotateY(180deg);
+            }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        @keyframes wiggle {
+            0%, 100% { transform: rotate(-3deg); }
+            50% { transform: rotate(3deg); }
+        }
+        
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        
+        .pop-animation {
+            animation: pop 0.3s ease-in-out;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-light to-secondary/30 min-h-screen overflow-x-hidden font-sans text-dark">
+    <!-- 可爱装饰元素 -->
+    <div class="fixed top-10 left-5 w-16 h-16 md:w-24 md:h-24 bg-accent rounded-full opacity-70 animate-float hidden md:block"></div>
+    <div class="fixed bottom-20 right-10 w-12 h-12 md:w-20 md:h-20 bg-primary/50 rounded-full opacity-60 animate-float-slow hidden md:block"></div>
+    <div class="fixed top-1/3 right-5 w-10 h-10 md:w-16 md:h-16 bg-secondary/40 rounded-full opacity-60 animate-float-fast hidden md:block"></div>
+
+    <!-- 浮动表情包 -->
+    <div id="floating-emojis" class="fixed inset-0 pointer-events-none z-10"></div>
+
+    <!-- 主容器 -->
+    <div class="container mx-auto px-4 py-8 relative z-20 max-w-2xl">
+        <!-- 标题部分 -->
+        <header class="text-center my-6 md:my-10">
+            <div class="inline-block bg-white/80 backdrop-blur-sm rounded-full p-3 shadow-md mb-4">
+                <span class="text-4xl md:text-5xl">💌</span>
+            </div>
+            <h1 class="font-cute text-[clamp(2rem,6vw,3.5rem)] font-bold text-primary text-shadow-cute">
+                想对你说呀~
+            </h1>
+            <div class="flex justify-center gap-2 mt-2">
+                <span class="text-xl">🐰</span>
+                <span class="text-xl animate-bounce">💖</span>
+                <span class="text-xl">🐻</span>
+            </div>
+        </header>
+
+        <!-- 内容区域 -->
+        <main class="bg-white/90 backdrop-blur-sm rounded-extra shadow-lg p-6 md:p-8 mb-10 transform transition-all duration-500 border-4 border-dashed border-primary/30">
+            <!-- 初始消息 -->
+            <div id="initial-message" class="block">
+                <div class="flex justify-center my-6">
+                    <span class="text-5xl animate-wiggle">🥺</span>
+                </div>
+                
+                <p class="text-[clamp(1rem,3vw,1.25rem)] leading-relaxed mb-6 text-center font-cute">
+                    有件超~重要的事情想告诉你...
+                    <br>鼓足了100%的勇气才敢开口呢！
+                </p>
+                
+                <div class="text-center my-8">
+                    <button id="start-btn" class="bg-primary hover:bg-primary/90 text-white font-cute text-lg py-3 px-8 rounded-full shadow-lg transform transition-all duration-300 hover:scale-105 hover:shadow-xl">
+                        点击听我说 <span class="text-accent">✨</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 表白内容 -->
+            <div id="confession" class="hidden">
+                <div class="flex justify-center my-4">
+                    <span class="text-5xl">💘</span>
+                </div>
+                
+                <div class="font-cute text-[clamp(1.2rem,4vw,1.8rem)] text-primary text-center mb-6 leading-relaxed">
+                    每次看到你，我都会心跳加速
+                    <br>像有小兔子在心里蹦蹦跳 <span class="text-2xl">🐇</span>
+                    <br>你的笑容比棉花糖还甜
+                    <br>我...我好像喜欢你很久了！
+                </div>
+                
+                <div class="my-6 text-center">
+                    <img src="https://picsum.photos/seed/love1/400/200" alt="浪漫的情侣牵手插画" class="rounded-xl shadow-md mx-auto max-w-full h-auto">
+                </div>
+                
+                <div class="text-center font-cute text-lg text-dark my-6">
+                    我们先玩个小游戏吧~ 完成后有惊喜哦！
+                </div>
+                
+                <!-- 游戏选择 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-8">
+                    <button id="game1-btn" class="bg-secondary/30 hover:bg-secondary/50 text-dark font-cute text-lg py-4 px-4 rounded-xl shadow-md transform transition-all duration-300 hover:scale-105">
+                        <span class="text-2xl block mb-2">💖 收集爱心</span>
+                        点击屏幕上的爱心
+                    </button>
+                    <button id="game2-btn" class="bg-primary/30 hover:bg-primary/50 text-dark font-cute text-lg py-4 px-4 rounded-xl shadow-md transform transition-all duration-300 hover:scale-105">
+                        <span class="text-2xl block mb-2">🧩 情侣配对</span>
+                        找出匹配的情侣卡片
+                    </button>
+                </div>
+                
+                <div class="text-center font-cute text-sm text-gray-500 mt-4">
+                    完成任何一个游戏就能继续哦~
+                </div>
+            </div>
+
+            <!-- 游戏1: 收集爱心 -->
+            <div id="game1" class="hidden">
+                <div class="text-center mb-4">
+                    <h3 class="font-cute text-xl text-primary">💖 收集爱心小游戏 💖</h3>
+                    <p class="font-cute mt-2">在限时内点击屏幕上出现的爱心，收集10个爱心吧！</p>
+                    <div class="flex justify-center gap-6 mt-3">
+                        <div>时间: <span id="game1-time" class="font-bold">10</span>秒</div>
+                        <div>得分: <span id="game1-score" class="font-bold">0</span>/10</div>
+                    </div>
+                </div>
+                
+                <div id="game1-area" class="relative w-full h-32 md:h-48 bg-secondary/10 rounded-xl my-6 overflow-hidden">
+                    <!-- 爱心会动态生成在这里 -->
+                </div>
+                
+                <div class="text-center">
+                    <button id="back-to-games" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-cute py-2 px-6 rounded-full shadow-md transform transition-all duration-300">
+                        返回游戏选择
+                    </button>
+                </div>
+            </div>
+
+            <!-- 游戏2: 情侣配对 -->
+            <div id="game2" class="hidden">
+                <div class="text-center mb-4">
+                    <h3 class="font-cute text-xl text-primary">🧩 情侣配对小游戏 🧩</h3>
+                    <p class="font-cute mt-2">找出所有匹配的情侣卡片吧！</p>
+                </div>
+                
+                <div id="game2-area" class="grid grid-cols-4 gap-2 md:gap-4 my-6">
+                    <!-- 卡片会动态生成在这里 -->
+                </div>
+                
+                <div class="text-center">
+                    <button id="back-to-games-2" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-cute py-2 px-6 rounded-full shadow-md transform transition-all duration-300">
+                        返回游戏选择
+                    </button>
+                </div>
+            </div>
+
+            <!-- 表白确认 -->
+            <div id="confession-confirm" class="hidden">
+                <div class="text-center font-cute text-xl text-primary my-8 p-4 bg-secondary/20 rounded-full">
+                    那...你愿意和我在一起吗？
+                </div>
+                
+                <div class="flex flex-col sm:flex-row justify-center gap-4 my-8">
+                    <button id="accept-btn" class="bg-primary hover:bg-primary/90 text-white font-cute text-lg py-3 px-8 rounded-full shadow-lg transform transition-all duration-300 hover:scale-105 hover:shadow-xl">
+                        愿意！<span class="text-accent">💖</span>
+                    </button>
+                    <button id="reject-btn" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-cute text-lg py-3 px-8 rounded-full shadow-lg transform transition-all duration-300">
+                        考虑一下 <span>🤔</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 接受后的内容 -->
+            <div id="accepted" class="hidden text-center">
+                <div class="flex justify-center my-6">
+                    <span class="text-6xl animate-bounce">🎉</span>
+                </div>
+                
+                <div class="font-cute text-[clamp(1.5rem,5vw,2.5rem)] text-primary mb-6">
+                    太好啦！我好开心！
+                </div>
+                
+                <div class="my-6 grid grid-cols-3 gap-2 justify-items-center">
+                    <span class="text-4xl">🥳</span>
+                    <span class="text-4xl">💞</span>
+                    <span class="text-4xl">😍</span>
+                </div>
+                
+                <div class="my-6">
+                    <img src="https://picsum.photos/seed/love2/400/250" alt="情侣拥抱的浪漫插画" class="rounded-xl shadow-md mx-auto max-w-full h-auto">
+                </div>
+                
+                <p class="font-cute text-lg mb-8 p-4 bg-accent/20 rounded-full">
+                    以后我会每天给你讲笑话，
+                    <br>带你吃好多好吃的，
+                    <br>一直一直对你好！
+                </p>
+                
+                <button id="restart-btn" class="bg-secondary hover:bg-secondary/90 text-white font-cute text-lg py-3 px-8 rounded-full shadow-lg transform transition-all duration-300 hover:scale-105 hover:shadow-xl">
+                    再看一次 <span>🔄</span>
+                </button>
+            </div>
+        </main>
+
+        <!-- 页脚 -->
+        <footer class="text-center text-gray-500 text-sm font-cute">
+        </footer>
+    </div>
+
+    <script>
+        // 创建浮动表情包
+        function createFloatingEmojis() {
+            const container = document.getElementById('floating-emojis');
+            const emojis = ['🐰', '🐻', '🐶', '🐱', '🦊', '💖', '💕', '💓', '💗', '💘', '✨', '⭐', '🍬', '🍭', '🍩'];
+            const total = 15;
+            
+            for (let i = 0; i < total; i++) {
+                const emoji = document.createElement('div');
+                emoji.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                
+                // 随机样式
+                const size = Math.random() * 16 + 24; // 24-40px
+                const left = Math.random() * 100;
+                const delay = Math.random() * 10;
+                const duration = Math.random() * 30 + 30;
+                const opacity = Math.random() * 0.6 + 0.3;
+                
+                emoji.style.cssText = `
+                    position: absolute;
+                    font-size: ${size}px;
+                    top: -10%;
+                    left: ${left}%;
+                    opacity: ${opacity};
+                    pointer-events: none;
+                    animation: floatEmoji ${duration}s linear infinite;
+                    animation-delay: ${delay}s;
+                `;
+                
+                container.appendChild(emoji);
+            }
+        }
+        
+        // 添加表情包动画
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes floatEmoji {
+                0% {
+                    transform: translateY(0) rotate(0deg);
+                    opacity: 0.3;
+                }
+                50% {
+                    opacity: 0.8;
+                }
+                100% {
+                    transform: translateY(100vh) rotate(360deg);
+                    opacity: 0.3;
+                }
+            }
+            
+            @keyframes bounce-slow {
+                0%, 100% {
+                    transform: translateY(0);
+                }
+                50% {
+                    transform: translateY(-10px);
+                }
+            }
+        `;
+        document.head.appendChild(style);
+        
+        // 页面元素
+        const initialMessage = document.getElementById('initial-message');
+        const confession = document.getElementById('confession');
+        const confessionConfirm = document.getElementById('confession-confirm');
+        const accepted = document.getElementById('accepted');
+        const game1 = document.getElementById('game1');
+        const game2 = document.getElementById('game2');
+        const startBtn = document.getElementById('start-btn');
+        const acceptBtn = document.getElementById('accept-btn');
+        const rejectBtn = document.getElementById('reject-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const game1Btn = document.getElementById('game1-btn');
+        const game2Btn = document.getElementById('game2-btn');
+        const backToGamesBtn = document.getElementById('back-to-games');
+        const backToGamesBtn2 = document.getElementById('back-to-games-2');
+        
+        // 游戏1变量
+        let game1Interval;
+        let game1Timer;
+        let game1Score = 0;
+        const game1Target = 10;
+        let game1TimeLeft = 10;
+        
+        // 游戏2变量
+        const cardPairs = [
+            { front: '🐰', back: '🥕' },
+            { front: '🐻', back: '🍯' },
+            { front: '🐶', back: '🦴' },
+            { front: '😘', back: '💋' },
+            { front: '❤️', back: '💘' },
+            { front: '☀️', back: '🌙' },
+            { front: '☕', back: '🍩' },
+            { front: '🎁', back: '🎉' }
+        ];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        
+        // 按钮事件
+        startBtn.addEventListener('click', () => {
+            initialMessage.classList.add('hidden');
+            confession.classList.remove('hidden');
+            // 添加表情互动
+            addEmojiBurst(startBtn);
+        });
+        
+        // 游戏选择
+        game1Btn.addEventListener('click', () => {
+            confession.classList.add('hidden');
+            game1.classList.remove('hidden');
+            startGame1();
+        });
+        
+        game2Btn.addEventListener('click', () => {
+            confession.classList.add('hidden');
+            game2.classList.remove('hidden');
+            initGame2();
+        });
+        
+        backToGamesBtn.addEventListener('click', () => {
+            endGame1();
+            game1.classList.add('hidden');
+            confession.classList.remove('hidden');
+        });
+        
+        backToGamesBtn2.addEventListener('click', () => {
+            game2.classList.add('hidden');
+            confession.classList.remove('hidden');
+        });
+        
+        acceptBtn.addEventListener('click', () => {
+            confessionConfirm.classList.add('hidden');
+            accepted.classList.remove('hidden');
+            // 创建庆祝效果
+            createCelebration();
+        });
+        
+        // 特殊处理"考虑一下"按钮 - 让它无法被点击或移动
+        rejectBtn.addEventListener('mouseover', (e) => {
+            const btn = e.target.closest('#reject-btn');
+            if (!btn) return;
+            
+            const windowWidth = window.innerWidth;
+            const windowHeight = window.innerHeight;
+            const btnWidth = btn.offsetWidth;
+            const btnHeight = btn.offsetHeight;
+            
+            // 计算新位置，确保按钮不会超出视口
+            const maxX = windowWidth - btnWidth - 40; // 减去边距
+            const maxY = windowHeight - btnHeight - 100; // 减去边距和底部
+            
+            const newX = Math.random() * maxX;
+            const newY = Math.random() * maxY;
+            
+            btn.style.position = 'absolute';
+            btn.style.left = `${newX}px`;
+            btn.style.top = `${newY}px`;
+            
+            // 改变按钮文本增加趣味性
+            const texts = [
+                "别点我呀~",
+                "选另一个嘛",
+                "我会跑哦~",
+                "嘻嘻抓不到",
+                "换个选择吧"
+            ];
+            btn.innerHTML = texts[Math.floor(Math.random() * texts.length)] + ' <span>😜</span>';
+        });
+        
+        restartBtn.addEventListener('click', () => {
+            accepted.classList.add('hidden');
+            initialMessage.classList.remove('hidden');
+        });
+        
+        // 游戏1: 收集爱心
+        function startGame1() {
+            const gameArea = document.getElementById('game1-area');
+            gameArea.innerHTML = '';
+            game1Score = 0;
+            game1TimeLeft = 10;
+            document.getElementById('game1-score').textContent = game1Score;
+            document.getElementById('game1-time').textContent = game1TimeLeft;
+            
+            // 生成爱心
+            game1Interval = setInterval(() => {
+                if (game1Score >= game1Target || game1TimeLeft <= 0) return;
+                
+                const heart = document.createElement('div');
+                const size = Math.random() * 20 + 30; // 30-50px
+                const left = Math.random() * (gameArea.offsetWidth - size);
+                const top = Math.random() * (gameArea.offsetHeight - size);
+                
+                heart.textContent = '💖';
+                heart.style.cssText = `
+                    position: absolute;
+                    font-size: ${size}px;
+                    left: ${left}px;
+                    top: ${top}px;
+                    cursor: pointer;
+                    animation: float 3s ease-in-out infinite;
+                    transform: rotate(${Math.random() * 40 - 20}deg);
+                `;
+                
+                heart.addEventListener('click', () => {
+                    heart.classList.add('pop-animation');
+                    game1Score++;
+                    document.getElementById('game1-score').textContent = game1Score;
+                    
+                    // 移除爱心
+                    setTimeout(() => {
+                        heart.remove();
+                    }, 300);
+                    
+                    // 检查是否完成游戏
+                    if (game1Score >= game1Target) {
+                        endGame1();
+                        setTimeout(() => {
+                            game1.classList.add('hidden');
+                            confessionConfirm.classList.remove('hidden');
+                            addEmojiBurst(gameArea);
+                        }, 500);
+                    }
+                });
+                
+                gameArea.appendChild(heart);
+                
+                // 自动移除爱心
+                setTimeout(() => {
+                    if (gameArea.contains(heart)) {
+                        heart.remove();
+                    }
+                }, 2000);
+                
+            }, 800);
+            
+            // 倒计时
+            game1Timer = setInterval(() => {
+                game1TimeLeft--;
+                document.getElementById('game1-time').textContent = game1TimeLeft;
+                
+                if (game1TimeLeft <= 0) {
+                    endGame1();
+                    
+                    // 如果没完成，重新开始
+                    if (game1Score < game1Target) {
+                        setTimeout(() => {
+                            alert('时间到！再试一次吧~');
+                            startGame1();
+                        }, 500);
+                    }
+                }
+            }, 1000);
+        }
+        
+        function endGame1() {
+            clearInterval(game1Interval);
+            clearInterval(game1Timer);
+            document.getElementById('game1-area').innerHTML = '';
+        }
+        
+        // 游戏2: 情侣配对
+        function initGame2() {
+            const gameArea = document.getElementById('game2-area');
+            gameArea.innerHTML = '';
+            flippedCards = [];
+            matchedPairs = 0;
+            
+            // 复制卡片并打乱顺序
+            const cards = [...cardPairs, ...cardPairs];
+            shuffleArray(cards);
+            
+            // 创建卡片
+            cards.forEach((card, index) => {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'game-card';
+                cardElement.dataset.index = index;
+                
+                cardElement.innerHTML = `
+                    <div class="game-card-inner relative w-full h-16 md:h-20">
+                        <div class="game-card-front absolute inset-0 bg-secondary/30 rounded-lg flex items-center justify-center text-2xl md:text-3xl shadow-sm">
+                            ?
+                        </div>
+                        <div class="game-card-back absolute inset-0 bg-primary/30 rounded-lg flex items-center justify-center text-2xl md:text-3xl shadow-sm">
+                            ${card.front || card.back}
+                        </div>
+                    </div>
+                `;
+                
+                cardElement.addEventListener('click', () => flipCard(cardElement, card));
+                gameArea.appendChild(cardElement);
+            });
+        }
+        
+        function flipCard(cardElement, cardData) {
+            // 已经翻开或匹配的卡片不能再点击
+            if (cardElement.classList.contains('flipped') || flippedCards.length >= 2) {
+                return;
+            }
+            
+            // 翻牌
+            cardElement.classList.add('flipped');
+            flippedCards.push({ element: cardElement, data: cardData });
+            
+            // 两张牌都翻开了，检查是否匹配
+            if (flippedCards.length === 2) {
+                setTimeout(checkForMatch, 500);
+            }
+        }
+        
+        function checkForMatch() {
+            const [card1, card2] = flippedCards;
+            
+            // 检查是否是一对（一个是正面一个是背面）
+            const isMatch = 
+                (card1.data.front === card2.data.back && card1.data.back === card2.data.front) ||
+                (card1.data.back === card2.data.front && card1.data.front === card2.data.back);
+            
+            if (isMatch) {
+                // 匹配成功
+                matchedPairs++;
+                
+                // 禁用已匹配的卡片
+                card1.element.removeEventListener('click', () => {});
+                card2.element.removeEventListener('click', () => {});
+                
+                // 检查游戏是否完成
+                if (matchedPairs === cardPairs.length) {
+                    setTimeout(() => {
+                        game2.classList.add('hidden');
+                        confessionConfirm.classList.remove('hidden');
+                        addEmojiBurst(document.getElementById('game2-area'));
+                    }, 1000);
+                }
+            } else {
+                // 不匹配，翻回去
+                setTimeout(() => {
+                    card1.element.classList.remove('flipped');
+                    card2.element.classList.remove('flipped');
+                }, 800);
+            }
+            
+            flippedCards = [];
+        }
+        
+        // 工具函数：打乱数组
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+        
+        // 工具函数：获取随机粉色系颜色
+        function getRandomColor() {
+            const colors = ['#FF85A2', '#FFB6C1', '#FFC0CB', '#FF69B4', '#FF1493'];
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+        
+        // 创建点击时的表情爆发效果
+        function addEmojiBurst(element) {
+            const emojis = ['💖', '✨', '💕', '💘', '💝', '🎉', '🥳', '😍'];
+            const rect = element.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            for (let i = 0; i < 15; i++) {
+                const emoji = document.createElement('div');
+                emoji.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                emoji.style.cssText = `
+                    position: fixed;
+                    font-size: ${Math.random() * 10 + 16}px;
+                    left: ${centerX}px;
+                    top: ${centerY}px;
+                    pointer-events: none;
+                    z-index: 100;
+                `;
+                document.body.appendChild(emoji);
+                
+                // 随机方向和距离
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * 100 + 50;
+                const x = Math.cos(angle) * distance;
+                const y = Math.sin(angle) * distance;
+                
+                // 添加动画
+                emoji.animate([
+                    { transform: 'translate(0, 0)', opacity: 1 },
+                    { transform: `translate(${x}px, ${y}px)`, opacity: 0 }
+                ], {
+                    duration: 1000 + Math.random() * 500,
+                    easing: 'cubic-bezier(0.1, 0.8, 0.9, 1)'
+                });
+                
+                // 动画结束后移除元素
+                setTimeout(() => {
+                    emoji.remove();
+                }, 1500);
+            }
+        }
+        
+        // 创建庆祝效果
+        function createCelebration() {
+            const celebrationContainer = document.createElement('div');
+            celebrationContainer.className = 'fixed inset-0 pointer-events-none z-50';
+            document.body.appendChild(celebrationContainer);
+            
+            const emojis = ['🎉', '🎊', '🎈', '💖', '💕', '💘', '💝', '✨', '⭐', '🥳', '😊', '😍'];
+            const total = 80;
+            
+            for (let i = 0; i < total; i++) {
+                const emoji = document.createElement('div');
+                emoji.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                
+                // 随机样式
+                const size = Math.random() * 16 + 20;
+                const left = Math.random() * 100;
+                const delay = Math.random() * 3;
+                const duration = Math.random() * 4 + 3;
+                
+                emoji.style.cssText = `
+                    position: absolute;
+                    font-size: ${size}px;
+                    top: -10%;
+                    left: ${left}%;
+                    pointer-events: none;
+                    animation: celebrate ${duration}s ease-in-out forwards;
+                    animation-delay: ${delay}s;
+                `;
+                
+                celebrationContainer.appendChild(emoji);
+            }
+            
+            // 添加庆祝动画
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes celebrate {
+                    0% {
+                        transform: translateY(0) rotate(0deg) scale(0.5);
+                        opacity: 0;
+                    }
+                    20% {
+                        opacity: 1;
+                    }
+                    80% {
+                        opacity: 1;
+                    }
+                    100% {
+                        transform: translateY(100vh) rotate(720deg) scale(1.2);
+                        opacity: 0;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+            
+            // 6秒后移除庆祝容器
+            setTimeout(() => {
+                celebrationContainer.remove();
+            }, 6000);
+        }
+        
+        // 页面加载完成后创建浮动表情包
+        window.addEventListener('load', createFloatingEmojis);
+    </script>
+</body>
+</html>
